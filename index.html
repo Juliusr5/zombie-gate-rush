@@ -80,7 +80,7 @@
   <div class="hint">
     Geser jari kiri/kanan. Tembak gerbang merah sampai jadi positif, pecahkan gelembung senjata,
     lalu kalahkan bos di ujung jembatan!<br><br>
-    iPhone: buka di Safari → tombol <b>Share</b> → <b>Add to Home Screen</b>.
+    iPhone: buka di Safari → tombol <b>Share</b> → <b>Add to Home Screen</b>.<br><br>Versi 3 · tanpa batas pasukan
   </div>
 </div>
 
@@ -91,10 +91,10 @@
   <button class="btn small" id="menuBtn">Menu</button>
 </div>
 
-<script src="game.js"></script>
+<script src="game.js?v=3"></script>
 <script>
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=3', { updateViaCache: 'none' }).catch(() => {}));
   }
 </script>
 </body>
