@@ -94,6 +94,7 @@ let g = null;
 const R = (a, b) => a + Math.random() * (b - a);
 const RI = (a, b) => Math.floor(R(a, b + 1));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(n >= 1e5 ? 0 : 1) + 'K' : String(n);
 
 function newGame(state) {
   const lv = save.level;
@@ -167,7 +168,7 @@ function buildFormation() {
 const formRadius = () => 0.21 * Math.sqrt(Math.min(Math.max(g.squad, 1), 45)) + 0.22;
 
 function addSquad(delta) {
-  g.squad = clamp(Math.round(g.squad + delta), 0, 200);
+  g.squad = Math.max(0, Math.round(g.squad + delta));
   buildFormation();
   if (g.squad <= 0 && (g.state === 'play' || g.state === 'boss')) lose();
 }
@@ -204,7 +205,7 @@ function update(dt) {
     while (g.fireT <= 0) {
       g.fireT += 1 / w.rate;
       const streams = Math.min(1 + Math.floor(g.squad / 5), 6);
-      const dmg = w.dmg * (1 + 0.015 * Math.min(g.squad, 100)) * (1 + 0.1 * save.dmgUp);
+      const dmg = w.dmg * (1 + 0.015 * Math.min(g.squad, 100) + 0.6 * Math.log2(Math.max(g.squad, 100) / 100)) * (1 + 0.1 * save.dmgUp);
       for (let i = 0; i < streams && g.bullets.length < 260; i++) {
         const f = g.form[Math.floor(Math.random() * g.form.length)] || { x: 0, z: 0 };
         g.bullets.push({ x: g.x + f.x + 0.1, z: g.z + f.z + 0.3, spd: w.spd, dmg, splash: w.splash || 0, col: w.color, rocket: !!w.splash });
@@ -257,7 +258,7 @@ function update(dt) {
         const before = g.squad;
         if (o.mul) addSquad(g.squad * (o.val - 1)); else addSquad(o.val);
         const d = g.squad - before;
-        text(g.x, g.z + 1.5, 2.2, (d >= 0 ? '+' : '') + d, d >= 0 ? '#5dff8a' : '#ff5a4a', 0.9);
+        text(g.x, g.z + 1.5, 2.2, (d >= 0 ? '+' : '-') + fmt(Math.abs(d)), d >= 0 ? '#5dff8a' : '#ff5a4a', 0.9);
         if (d >= 0) sfx.good(); else { sfx.bad(); g.shake = 6; g.flash = 0.25; }
       }
     } else if (o.type === 'zomb') {
@@ -347,7 +348,7 @@ function killBoss() {
 }
 
 function win() {
-  const bonus = 20 + g.lv * 5 + g.squad;
+  const bonus = 20 + g.lv * 5 + Math.round(Math.sqrt(g.squad) * 4);
   g.coinsEarned += bonus;
   save.coins += g.coinsEarned;
   save.level++;
@@ -653,7 +654,7 @@ function drawBullet(b) {
 function drawSquadBadge() {
   if (g.squad <= 0) return;
   const p = P(g.x, g.z + formRadius() * 0.75, 1.5); if (!p) return;
-  const txt = String(g.squad);
+  const txt = fmt(g.squad);
   const fs = Math.max(12, 0.45 * p.s);
   ctx.font = `900 ${fs}px -apple-system, Segoe UI, sans-serif`;
   const w = ctx.measureText(txt).width + fs;
