@@ -56,6 +56,10 @@
   .shop { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .shop .btn { background: linear-gradient(180deg, #ffb53d, #e08a12); box-shadow: 0 4px 0 #9a5c08; }
   .shop .btn:disabled { filter: grayscale(1) brightness(.7); }
+  .stars { font-size: 40px; letter-spacing: 4px; min-height: 0; }
+  #hudCoins.pop { animation: pop .25s ease-out; }
+  @keyframes pop { 0% { transform: scale(1.35); background: rgba(255,200,40,.8); } 100% { transform: scale(1); } }
+  .shop .btn { flex: 1 1 140px; max-width: 200px; }
   .hint { font-size: 13px; opacity: .75; max-width: 320px; line-height: 1.4; }
 </style>
 </head>
@@ -75,26 +79,30 @@
   <div class="shop">
     <button class="btn small" id="upSquad">+1 Pasukan awal</button>
     <button class="btn small" id="upDmg">+10% Damage</button>
+    <button class="btn small" id="upGate">Gerbang biru +1</button>
+    <button class="btn small" id="upWeapon">Senjata awal</button>
   </div>
   <button class="btn small pill" id="muteBtn">🔊 Suara: ON</button>
   <div class="hint">
-    Geser jari kiri/kanan. Tembak gerbang merah sampai jadi positif, pecahkan gelembung senjata,
-    lalu kalahkan bos di ujung jembatan!<br><br>
-    iPhone: buka di Safari → tombol <b>Share</b> → <b>Add to Home Screen</b>.<br><br>Versi 4 · gerbang x bisa naik
+    Geser jari kiri/kanan. Tembak gerbang merah sampai positif, tembak gerbang emas supaya x-nya naik,
+    hancurkan gerbang √, pecahkan gelembung senjata, lalu kalahkan bos!<br><br>
+    iPhone: buka di Safari → tombol <b>Share</b> → <b>Add to Home Screen</b>.<br><br>Versi 5 · ² √ ? · tangga bonus · senjata Lv
   </div>
 </div>
 
 <div id="end" class="screen hidden">
   <h2 id="endTitle">LEVEL SELESAI!</h2>
+  <div id="endStars" class="stars"></div>
   <div class="stat" id="endStats"></div>
   <button class="btn green" id="nextBtn">Lanjut</button>
+  <button class="btn small hidden" id="replayBtn">↻ Ulangi level (kejar ⭐⭐⭐)</button>
   <button class="btn small" id="menuBtn">Menu</button>
 </div>
 
-<script src="game.js?v=4"></script>
+<script src="game.js?v=5"></script>
 <script>
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=4', { updateViaCache: 'none' }).catch(() => {}));
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=5', { updateViaCache: 'none' }).catch(() => {}));
   }
 </script>
 </body>
