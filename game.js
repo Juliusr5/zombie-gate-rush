@@ -55,7 +55,10 @@ const BOSSES = [
   { name: 'RAJA RACUN',    skin: '#4f7a3a', dark: '#2f4d22', glow: '#b6ff3a', eye: '#eaff6a', spawner: true },
   { name: 'TITAN BAJA',    skin: '#7a4a40', dark: '#3a2a28', glow: '#ff3a3a', eye: '#ff6a4a', armored: true },
 ];
-const LADDER = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20];
+// Bonus ladder: 42 steps. Total soldier cost of the whole ladder is ~2T, so huge armies keep climbing.
+const LADDER = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80, 90, 100,
+  120, 140, 160, 180, 200, 250, 300, 350, 400, 500, 600, 700, 800, 900, 1000, 1250, 1500, 1750, 2000, 2500, 3000];
+const LADDER_TOTAL = 2e12;
 const PRAISE = ['MANTAP!', 'GILA!', 'LUAR BIASA!', 'KEREN!', 'SADIS!'];
 const SPEED = 6.5;
 const ZCOLS = ['#6b4f3a', '#3f5a6b', '#6b3a3a', '#4a5a3a', '#5a4a6b', '#7a6a4a'];
@@ -102,7 +105,7 @@ const sfx = {
   glass() { beep(1800, 0.15, 'triangle', 0.06, 2600); beep(1200, 0.2, 'sine', 0.05, 400); },
   boom() { beep(120, 0.35, 'sawtooth', 0.09, 40); },
   coin() { beep(1300 + Math.random() * 300, 0.06, 'square', 0.025, 1900); },
-  step(i) { beep(400 + i * 90, 0.12, 'triangle', 0.07, 500 + i * 110); },
+  step(i) { const f = 400 * 2 ** (Math.min(i, 42) / 16); beep(f, 0.1, 'triangle', 0.07, f * 1.25); },
   win() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.2, 'triangle', 0.08), i * 120)); },
   lose() { [400, 300, 200].forEach((f, i) => setTimeout(() => beep(f, 0.3, 'sawtooth', 0.06), i * 180)); },
 };
@@ -608,7 +611,10 @@ function killBoss() {
 function startLadder() {
   const base = 3 + g.lv * 2;
   const z0 = g.z + 5;
-  const steps = LADDER.map((mult, i) => ({ mult, cost: i === 0 ? 0 : Math.round(base * 1.9 ** (i - 1)), z: z0 + i * 3.2, lit: false }));
+  // cumulative cost grows geometrically from `base` (first step) to LADDER_TOTAL (last step)
+  const n = LADDER.length - 1, K = LADDER_TOTAL / base;
+  const cum = (i) => (i <= 0 ? 0 : base * K ** ((i - 1) / (n - 1)));
+  const steps = LADDER.map((mult, i) => ({ mult, cost: Math.round(cum(i) - cum(i - 1)), z: z0 + i * 3.2, lit: false }));
   g.ladder = { steps, idx: 0 };
   g.ladderMult = 1;
   g.state = 'ladder';
@@ -618,7 +624,7 @@ function startLadder() {
 
 function updateLadder(dt) {
   const L = g.ladder;
-  g.z += 7 * dt;
+  g.z += (7 + L.idx * 1.6) * dt; // speeds up as it climbs
   const st = L.steps[L.idx];
   if (!st) { endLadder(true); return; }
   if (g.z >= st.z) {
@@ -626,7 +632,6 @@ function updateLadder(dt) {
       g.squad -= st.cost; g.disp = Math.min(g.disp, g.squad + st.cost); buildFormation();
       st.lit = true; g.ladderMult = st.mult; L.idx++;
       sfx.step(L.idx);
-      if (st.cost > 0) text(g.x, g.z + 1, 1.8, '-' + fmt(st.cost), '#ffd0d0', 0.6);
       burst(0, st.z + 1, 0.2, `hsl(${L.idx * 32},90%,60%)`, 16, 2.5);
       if (g.squad <= 0) endLadder(false);
     } else endLadder(false);
@@ -734,7 +739,7 @@ function drawLadder() {
     quad(-ROAD, ROAD, st.z, st.z + 2.6, 0.02, st.lit ? `hsla(${hue},95%,60%,.95)` : `hsla(${hue},70%,50%,.6)`);
     quad(-ROAD, ROAD, st.z + 2.6, st.z + 3.2, 0.02, 'rgba(0,0,0,.25)');
     const p = P(0, st.z + 1.3, 0.05);
-    if (!p) return;
+    if (!p || p.rel > 32) return; // far steps: colour only, no crowded labels
     label('x' + st.mult, p.x, p.y, Math.max(10, 1.0 * p.s), '#fff');
     const q = P(-2.3, st.z + 1.3, 0.05);
     if (q && st.cost) label('-' + fmt(st.cost), q.x, q.y, Math.max(8, 0.4 * q.s), '#ffe0e0');
@@ -1130,9 +1135,9 @@ function updateHud() {
 }
 
 const SHOP = {
-  upSquad: { key: 'squadUp', cost: () => 15 + save.squadUp * 15, label: () => '+1 Pasukan awal', max: Infinity },
-  upDmg: { key: 'dmgUp', cost: () => 20 + save.dmgUp * 20, label: () => '+10% Damage', max: Infinity },
-  upGate: { key: 'gateUp', cost: () => 30 + save.gateUp * 30, label: () => 'Gerbang biru +1', max: Infinity },
+  upSquad: { key: 'squadUp', cost: () => Math.round(15 * 1.3 ** save.squadUp), label: () => '+1 Pasukan awal', max: Infinity },
+  upDmg: { key: 'dmgUp', cost: () => Math.round(20 * 1.3 ** save.dmgUp), label: () => '+10% Damage', max: Infinity },
+  upGate: { key: 'gateUp', cost: () => Math.round(30 * 1.35 ** save.gateUp), label: () => 'Gerbang biru +1', max: Infinity },
   upWeapon: { key: 'weaponUp', cost: () => 100 * (save.weaponUp + 1), label: () => save.weaponUp >= 3 ? 'Senjata awal: ' + WEAPONS[3].name : 'Senjata awal: ' + WEAPONS[save.weaponUp + 1].name, max: 3 },
 };
 function refreshMenu() {
