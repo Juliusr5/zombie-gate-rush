@@ -260,7 +260,10 @@ function setSquad(v) {
 const addSquad = (d) => setSquad(g.squad + d);
 
 function text(x, z, y, txt, col, size) { g.texts.push({ x, z, y, txt, col, size: size || 0.6, life: 1 }); }
-function banner(txt, col, size) { g.banners.push({ txt, col: col || '#fff', size: size || 1, life: 1.4, age: 0 }); }
+function banner(txt, col, size) {
+  g.banners.push({ txt, col: col || '#fff', size: size || 1, life: 1.1, age: 0 });
+  if (g.banners.length > 2) g.banners.shift();
+}
 function burst(x, z, y, col, n, spread) {
   for (let i = 0; i < n; i++) {
     g.parts.push({
@@ -1019,10 +1022,10 @@ function drawSquadBadge() {
 }
 
 function drawBanners() {
-  let y = H * 0.33;
+  let y = hudBottom + 44;
   for (const b of g.banners) {
     const pop = b.age < 0.15 ? 0.5 + (b.age / 0.15) * 0.7 : b.age < 0.3 ? 1.2 - ((b.age - 0.15) / 0.15) * 0.2 : 1;
-    const fs = Math.min(W / 10, 44) * b.size * pop;
+    const fs = Math.min(W / 17, 24) * Math.min(b.size, 1.1) * pop;
     ctx.globalAlpha = clamp(b.life * 2, 0, 1);
     ctx.save(); ctx.translate(W / 2, y); ctx.rotate(Math.sin(b.age * 8) * 0.02);
     ctx.font = `900 ${fs}px -apple-system, Segoe UI, sans-serif`;
@@ -1084,7 +1087,7 @@ function render() {
   for (const t of g.texts) {
     const q = P(t.x, t.z, t.y); if (!q) continue;
     ctx.globalAlpha = clamp(t.life * 1.5, 0, 1);
-    label(t.txt, q.x, q.y, Math.max(14, t.size * q.s * (camBack / CAM_BACK)), t.col, 'rgba(0,0,0,.7)');
+    label(t.txt, q.x, q.y, clamp(t.size * 0.55 * q.s * (camBack / CAM_BACK), 11, 26), t.col, 'rgba(0,0,0,.7)');
   }
   ctx.globalAlpha = 1;
   ctx.restore();
@@ -1095,7 +1098,7 @@ function render() {
     const top = hudBottom + 8;
     const bw = Math.min(W - 40, 320), bx = (W - bw) / 2;
     if (g.state === 'ladder' || g.state === 'ladderEnd') {
-      label('BONUS x' + g.ladderMult, W / 2, top + 10, 22, '#ffd54a');
+      label('BONUS x' + g.ladderMult, W / 2, top + 10, 16, '#ffd54a');
     } else {
       rect(bx, top, bw, 8, 'rgba(0,0,0,.4)');
       if (g.state === 'boss' || g.state === 'won') rect(bx, top, bw * clamp(g.boss.hp / g.boss.maxhp, 0, 1), 8, '#c040ff');
