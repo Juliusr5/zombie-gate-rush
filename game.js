@@ -138,17 +138,25 @@ function generate(g) {
       for (let i = 0; i < n; i++) addZombie(cx + R(-wd, wd), z + R(0, 6));
       z += R(15, 20);
     } else {
-      const side = Math.random() < 0.5 ? -1 : 1;
-      const t0 = Math.min(1 + Math.floor((lv - 1) / 2) + (Math.random() < 0.4 ? 1 : 0), 3);
-      const cnt = RI(2, 3);
-      for (let i = 0; i < cnt; i++) {
-        const tier = Math.min(t0 + i, 4);
+      // 1-2 weapon bubbles, each with its own random tier and lane
+      const pickTier = () => {
+        const w = [4, 3 + lv * 0.3, 2 + lv * 0.3, 1 + lv * 0.25];
+        let r = Math.random() * w.reduce((a, b) => a + b);
+        for (let t = 0; t < 4; t++) { if ((r -= w[t]) <= 0) return t + 1; }
+        return 1;
+      };
+      const cnt = Math.random() < 0.55 ? 1 : 2;
+      const firstSide = Math.random() < 0.5 ? -1 : 1;
+      const tiers = [pickTier()];
+      if (cnt === 2) { let t2 = pickTier(), k = 0; while (t2 === tiers[0] && k++ < 5) t2 = pickTier(); tiers.push(t2); }
+      tiers.forEach((tier, i) => {
+        const side = i === 0 ? firstSide : -firstSide;
         const hp = Math.round(10 * tier * (1 + lv * 0.3));
-        g.objs.push({ type: 'bub', x: side * 1.6, z: z + i * 3.4, hp, maxhp: hp, tier, hit: 0 });
-      }
+        g.objs.push({ type: 'bub', x: side * 1.6, z: z + i * R(0, 5), hp, maxhp: hp, tier, hit: 0 });
+      });
       const n = RI(4 + lv * 2, 8 + lv * 2);
-      for (let i = 0; i < n; i++) addZombie(-side * 1.6 + R(-1.3, 1.3), z + R(0, cnt * 3.4));
-      z += cnt * 3.4 + R(12, 16);
+      for (let i = 0; i < n; i++) addZombie(R(-2.8, 2.8), z + R(-4, 6));
+      z += R(16, 21);
     }
     section++;
   }
@@ -165,6 +173,7 @@ function buildFormation() {
     g.form.push({ x: r * Math.cos(a), z: r * Math.sin(a) * 0.75, ph: old[i] ? old[i].ph : Math.random() * 6 });
   }
 }
+const mulNeed = (o) => 6 + o.val * 4; // hits needed to raise x2 -> x3 -> x4 ...
 const formRadius = () => 0.21 * Math.sqrt(Math.min(Math.max(g.squad, 1), 45)) + 0.22;
 
 function addSquad(delta) {
@@ -224,7 +233,14 @@ function update(dt) {
       if (o.dead || o.z < pz - 0.4 || o.z > b.z + 0.4) continue;
       if (o.type === 'gate') {
         if (pz <= o.z && b.z >= o.z && b.x >= o.x0 && b.x <= o.x1) {
-          if (!o.mul && o.cd <= 0) { o.val += 1; o.cd = 0.11; o.pulse = 0.12; if (Math.random() < 0.3) sfx.gateUp(); }
+          if (o.cd <= 0) {
+            o.cd = 0.11;
+            if (!o.mul) { o.val += 1; o.pulse = 0.12; if (Math.random() < 0.3) sfx.gateUp(); }
+            else {
+              o.prog = (o.prog || 0) + 1;
+              if (o.prog >= mulNeed(o)) { o.prog = 0; o.val += 1; o.pulse = 0.3; sfx.good(); }
+            }
+          }
           b.dead = true;
         }
       } else if (o.type === 'zomb') {
@@ -522,6 +538,11 @@ function drawGate(o) {
   ctx.lineWidth = Math.max(2, fs * 0.12); ctx.strokeStyle = 'rgba(0,0,0,.55)';
   ctx.strokeText(label, (a.x + b.x) / 2, (top + bot) / 2);
   ctx.fillStyle = '#fff'; ctx.fillText(label, (a.x + b.x) / 2, (top + bot) / 2);
+  if (o.mul) { // progress toward the next multiplier
+    const bw = (b.x - a.x) * 0.7, bx = (a.x + b.x) / 2 - bw / 2, by = bot - 0.17 * s, bh = Math.max(3, 0.09 * s);
+    rect(bx, by, bw, bh, 'rgba(0,0,0,.45)');
+    rect(bx, by, bw * clamp((o.prog || 0) / mulNeed(o), 0, 1), bh, '#fff');
+  }
   ctx.globalAlpha = 1;
 }
 
