@@ -119,7 +119,9 @@ const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 function fmt(n) {
   n = Math.round(n);
   if (!isFinite(n)) return '∞';
-  const units = [[1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e4, 'K']];
+  if (n >= 1e36) { const e = Math.floor(Math.log10(n)); return (n / 10 ** e).toFixed(1) + 'e' + e; }
+  const units = [[1e33, 'Dc'], [1e30, 'No'], [1e27, 'Oc'], [1e24, 'Sp'], [1e21, 'Sx'], [1e18, 'Qi'],
+    [1e15, 'Q'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e4, 'K']];
   for (const [v, s] of units) {
     if (n >= v) {
       const x = n / (v === 1e4 ? 1e3 : v);
@@ -129,6 +131,9 @@ function fmt(n) {
   return String(n);
 }
 const wpn = () => WEAPONS[g.weapon];
+const sup = (n) => String(n).split('').map((d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+d]).join('');
+const powName = (e) => (e === 2 ? 'KUADRAT' : e === 3 ? 'KUBIK' : 'PANGKAT ' + e);
+const powNeed = (o) => 15 * o.exp; // points needed to raise x² -> x³ -> x⁴ ...
 const mulNeed = (o) => 8 + o.val * 5; // points needed to raise x2 -> x3 -> x4 ...
 const formRadius = () => 0.21 * Math.sqrt(Math.min(Math.max(g.squad, 1), 60)) + 0.22;
 
@@ -181,7 +186,7 @@ function generate(g) {
       let L, Rt;
       const kind = section === 0 ? 0.9 : Math.random();
       if (!usedSq && section >= 1 && section <= 4 && Math.random() < 0.45) {
-        usedSq = true; L = { kind: 'sq' }; Rt = Math.random() < 0.5 ? { kind: 'mul', val: 2 } : good();
+        usedSq = true; L = { kind: 'sq', exp: 2 }; Rt = Math.random() < 0.5 ? { kind: 'mul', val: 2 } : good();
       } else if (kind < 0.13) {
         L = { kind: 'mys' }; Rt = good();
       } else if (kind < 0.26 && sqrtCount < (lv >= 2 ? 2 : 1)) {
@@ -430,7 +435,7 @@ function hitGate(o, b) {
     }
     return;
   }
-  if (o.kind !== 'add' && o.kind !== 'mul') { if (Math.random() < 0.2) burst(b.x, o.z, 1, '#fff', 1, 0.6); return; }
+  if (o.kind !== 'add' && o.kind !== 'mul' && o.kind !== 'sq') { if (Math.random() < 0.2) burst(b.x, o.z, 1, '#fff', 1, 0.6); return; }
   if (o.cd > 0) return;
   o.cd = 0.1;
   const pts = Math.max(1, Math.round(b.gate));
@@ -438,6 +443,13 @@ function hitGate(o, b) {
     o.val += pts; o.pulse = pts >= 4 ? 0.3 : 0.12;
     sfx.gateUp(o.val);
     if (pts >= 4) { text(cx, o.z, 2, '+' + pts, '#ffffff', 0.7); burst(b.x, o.z, 1, '#9fd0ff', 8, 1.5); }
+  } else if (o.kind === 'sq') {
+    o.prog += pts; o.pulse = Math.max(o.pulse, 0.06);
+    while (o.prog >= powNeed(o)) {
+      o.prog -= powNeed(o); o.exp++; o.pulse = 0.4;
+      sfx.mulUp(o.exp + 2); text(cx, o.z, 2.2, 'x' + sup(o.exp) + '!', '#ff7ae0', 0.8);
+      burst(cx, o.z, 1, '#ff7ae0', 18, 2.2);
+    }
   } else {
     o.prog += pts; o.pulse = Math.max(o.pulse, 0.06);
     while (o.prog >= mulNeed(o)) {
@@ -449,13 +461,15 @@ function hitGate(o, b) {
 }
 
 function rollMystery() {
+  // always a multiplication of at least x2, up to the 10th power
+  const pw = (e) => ({ name: powName(e) + '! x' + sup(e), f: (s) => Math.max(s * 2, s ** e), good: true });
   const outs = [
-    { w: 10, name: 'KUADRAT!', f: (s) => s * s, good: true },
-    { w: 15, name: 'x5!', f: (s) => s * 5, good: true },
+    { w: 24, name: 'x2!', f: (s) => s * 2, good: true },
     { w: 20, name: 'x3!', f: (s) => s * 3, good: true },
-    { w: 20, name: '+50!', f: (s) => s + 50, good: true },
-    { w: 15, name: 'AKAR!', f: (s) => Math.floor(Math.sqrt(s)), good: false },
-    { w: 20, name: 'SETENGAH!', f: (s) => Math.floor(s / 2), good: false },
+    { w: 14, name: 'x5!', f: (s) => s * 5, good: true },
+    { w: 9, name: 'x10!', f: (s) => s * 10, good: true },
+    { w: 12, ...pw(2) }, { w: 8, ...pw(3) }, { w: 5, ...pw(4) },
+    { w: 3, ...pw(5) }, { w: 2, ...pw(7) }, { w: 1, ...pw(10) },
   ];
   let r = Math.random() * outs.reduce((a, o) => a + o.w, 0);
   for (const o of outs) { if ((r -= o.w) <= 0) return o; }
@@ -469,8 +483,8 @@ function applyGate(o) {
   if (o.kind === 'add') after = before + o.val;
   else if (o.kind === 'mul') after = before * o.val;
   else if (o.kind === 'sq') {
-    after = before * before;
-    banner('KUADRAT! ' + fmt(before) + '² = ' + fmt(after), '#ff7ae0', 0.85);
+    after = Math.max(before * 2, before ** o.exp);
+    banner(powName(o.exp) + '! ' + fmt(before) + sup(o.exp) + ' = ' + fmt(after), '#ff7ae0', 0.85);
     g.slow = 0.35; sfx.huge(); burst(g.x, g.z + 1, 1.2, '#ff7ae0', 50, 3);
   } else if (o.kind === 'sqrt') {
     after = Math.floor(Math.sqrt(before));
@@ -855,13 +869,16 @@ function drawGate(o) {
   let txt;
   if (o.kind === 'add') txt = (o.val > 0 ? '+' : '') + o.val;
   else if (o.kind === 'mul') txt = 'x' + o.val;
-  else if (o.kind === 'sq') txt = 'x²';
+  else if (o.kind === 'sq') txt = 'x' + sup(o.exp);
   else if (o.kind === 'sqrt') txt = '√x';
   else txt = '?';
   label(txt, cx, cy - (o.kind === 'sq' || o.kind === 'sqrt' ? 0.1 * s : 0), Math.max(8, 0.75 * s * pulse), '#fff', 'rgba(0,0,0,.55)');
-  if (o.kind === 'sq') label('KUADRAT', cx, bot - 0.17 * s, Math.max(6, 0.22 * s), '#fff');
   const barW = (b.x - a.x) * 0.7, bx = cx - barW / 2, by = bot - 0.17 * s, bh = Math.max(3, 0.09 * s);
-  if (o.kind === 'mul') {
+  if (o.kind === 'sq') {
+    label(powName(o.exp), cx, top - 0.2 * s, Math.max(7, 0.26 * s), '#ffb8ef');
+    rect(bx, by, barW, bh, 'rgba(0,0,0,.45)');
+    rect(bx, by, barW * clamp(o.prog / powNeed(o), 0, 1), bh, '#fff');
+  } else if (o.kind === 'mul') {
     rect(bx, by, barW, bh, 'rgba(0,0,0,.45)');
     rect(bx, by, barW * clamp(o.prog / mulNeed(o), 0, 1), bh, '#fff');
   } else if (o.kind === 'sqrt') {

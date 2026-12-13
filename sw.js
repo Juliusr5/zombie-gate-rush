@@ -1,6 +1,6 @@
 // Offline cache. Bump VERSION whenever game files change.
-const VERSION = 'zgr-v8';
-const FILES = ['./', 'index.html', 'game.js?v=8', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const VERSION = 'zgr-v9';
+const FILES = ['./', 'index.html', 'game.js?v=9', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).catch(() => {}).then(() => self.skipWaiting()));
 });
