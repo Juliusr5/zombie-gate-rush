@@ -6,7 +6,9 @@ const ctx = cv.getContext('2d');
 const $ = (id) => document.getElementById(id);
 
 const CAP = 4;
-const COLORS = ['#ff3b5c', '#ff8a1f', '#ffd21f', '#8be22c', '#17b85a', '#12c7b6', '#36c5ff', '#3b6bff', '#9b4dff', '#ff5fd2', '#9a6232', '#eeeef6'];
+// 12 clearly different colours, ordered so the first levels use the most distinct ones:
+// red, blue, yellow, green, orange, purple, cyan, pink, white, brown, grey, black
+const COLORS = ['#e8262a', '#2f4fe0', '#ffe81a', '#2db84a', '#ff8f1a', '#8e2fd6', '#3fd8f2', '#ff5fd8', '#f4f4f4', '#8a5523', '#8c8c96', '#1c1c1c'];
 
 // ---------- Save ----------
 const DEF = { level: 1, coins: 0, muted: false };
