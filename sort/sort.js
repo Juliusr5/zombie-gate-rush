@@ -118,20 +118,18 @@ function generate(level) {
 
 // ---------- State ----------
 let st = null;
-const mystery = (lv) => lv >= 4 && lv % 3 === 1;
 function newLevel(restart) {
   const lv = save.level;
   const bottles = restart && st && st.lv === lv ? st.initial.map((b) => b.slice()) : generate(lv);
   st = {
     lv, bottles, initial: bottles.map((b) => b.slice()),
-    hidden: bottles.map((b) => (mystery(lv) ? Math.max(0, b.length - 1) : 0)),
+    hidden: bottles.map(() => 0),
     sel: -1, anims: [], history: [], hint: null, plan: null, adds: 1, won: false, lift: bottles.map(() => 0),
     shake: bottles.map(() => 0), sparkle: [], moves: 0,
   };
   $('win').classList.add('hidden');
   $('stuck').classList.add('hidden');
   layout(); updateUi();
-  if (mystery(lv)) toast('Level misteri: warna di bawah tersembunyi!');
 }
 
 // ---------- Layout ----------
@@ -292,7 +290,7 @@ function toast(msg) {
   clearTimeout(toastT); toastT = setTimeout(() => (el.style.opacity = 0), 1800);
 }
 function updateUi() {
-  $('lvl').innerHTML = 'Level ' + st.lv + (mystery(st.lv) ? '<small>MISTERI</small>' : '');
+  $('lvl').textContent = 'Level ' + st.lv;
   $('coins').textContent = '🪙 ' + save.coins;
   $('undoBtn').disabled = !st.history.length;
   $('addN').textContent = st.adds;
