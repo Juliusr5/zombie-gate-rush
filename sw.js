@@ -1,6 +1,7 @@
-// Offline cache. Bump VERSION whenever game files change.
-const VERSION = 'zgr-v9';
-const FILES = ['./', 'index.html', 'game.js?v=9', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+// Offline cache for Mini Arcade. Bump VERSION whenever game files change.
+const VERSION = 'arcade-v10';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'zombie/', 'zombie/index.html', 'zombie/game.js?v=10', 'sort/', 'sort/index.html', 'sort/sort.js?v=1'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).catch(() => {}).then(() => self.skipWaiting()));
 });
@@ -12,9 +13,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   // Page loads: let the browser fetch normally (Safari shows a blank page if a
   // service worker answers a navigation with a redirected or altered request).
-  // Only fall back to the cached page when offline.
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).catch(() => caches.match('index.html')));
+    e.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('index.html'))));
     return;
   }
   e.respondWith(

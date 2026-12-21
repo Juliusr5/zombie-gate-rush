@@ -6,112 +6,60 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Gate Rush">
-<meta name="theme-color" content="#0b2a4a">
+<meta name="apple-mobile-web-app-title" content="Mini Arcade">
+<meta name="theme-color" content="#140f2e">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Zombie Gate Rush</title>
+<title>Mini Arcade</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-    background: #0b2a4a; color: #fff; position: fixed; inset: 0;
+    margin: 0; height: 100%; color: #fff; overflow: hidden;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-    touch-action: none; overscroll-behavior: none;
+    background: radial-gradient(circle at 50% 0%, #3a2a7a 0%, #140f2e 60%);
+    -webkit-user-select: none; user-select: none;
   }
-  canvas { display: block; position: absolute; inset: 0; }
-  #hud {
-    position: absolute; left: 0; right: 0; top: 0;
-    padding: calc(env(safe-area-inset-top) + 8px) 12px 0;
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    pointer-events: none; font-weight: 800; font-size: 15px;
-    text-shadow: 0 2px 3px rgba(0,0,0,.6);
-  }
-  .pill { background: rgba(0,0,0,.45); border-radius: 999px; padding: 6px 12px; white-space: nowrap; }
-  #hud .weapon { background: rgba(30,90,200,.75); }
-  #muteBtn { pointer-events: auto; border: 0; color: #fff; font-size: 16px; }
-  .screen {
-    position: absolute; inset: 0; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 14px; text-align: center;
+  main {
+    min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
     padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px);
-    background: linear-gradient(180deg, rgba(5,20,40,.55), rgba(5,20,40,.85));
   }
-  .hidden { display: none !important; }
-  h1 { margin: 0; font-size: 42px; line-height: 1; font-weight: 900; letter-spacing: 1px;
-       text-shadow: 0 4px 0 #b3261e, 0 8px 18px rgba(0,0,0,.6); }
-  h1 small { display: block; font-size: 20px; color: #ffd54a; text-shadow: 0 2px 0 #000; margin-top: 8px; letter-spacing: 3px; }
-  h2 { margin: 0; font-size: 36px; font-weight: 900; text-shadow: 0 3px 0 rgba(0,0,0,.5); }
-  .stat { font-size: 17px; opacity: .95; }
-  .btn {
-    border: 0; border-radius: 16px; padding: 16px 28px; min-width: 230px;
-    font-size: 22px; font-weight: 900; color: #fff; cursor: pointer;
-    background: linear-gradient(180deg, #3d8bff, #1f5fd1);
-    box-shadow: 0 5px 0 #143f8f, 0 10px 20px rgba(0,0,0,.35);
+  h1 { margin: 0 0 6px; font-size: 34px; font-weight: 900; letter-spacing: 1px; text-shadow: 0 4px 0 rgba(0,0,0,.4); }
+  .card {
+    display: flex; align-items: center; gap: 16px; width: min(420px, 100%);
+    padding: 18px; border-radius: 22px; text-decoration: none; color: #fff;
+    box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 14px 30px rgba(0,0,0,.35);
   }
-  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #143f8f; }
-  .btn.green { background: linear-gradient(180deg, #47d16b, #23a447); box-shadow: 0 5px 0 #17702f, 0 10px 20px rgba(0,0,0,.35); }
-  .btn.small { font-size: 15px; padding: 10px 14px; min-width: 0; border-radius: 12px; }
-  .shop { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-  .shop .btn { background: linear-gradient(180deg, #ffb53d, #e08a12); box-shadow: 0 4px 0 #9a5c08; }
-  .shop .btn:disabled { filter: grayscale(1) brightness(.7); }
-  .stars { font-size: 40px; letter-spacing: 4px; min-height: 0; }
-  #hudCoins.pop { animation: pop .25s ease-out; }
-  @keyframes pop { 0% { transform: scale(1.35); background: rgba(255,200,40,.8); } 100% { transform: scale(1); } }
-  .shop .btn { flex: 1 1 140px; max-width: 200px; }
-  .hint { font-size: 13px; opacity: .75; max-width: 320px; line-height: 1.4; }
+  .card:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  .zombie { background: linear-gradient(135deg, #2a6fd6, #12386e); }
+  .sort { background: linear-gradient(135deg, #c03ad6, #4b1d8a); }
+  .ico { font-size: 52px; line-height: 1; }
+  .card b { display: block; font-size: 22px; font-weight: 900; }
+  .card span { font-size: 14px; opacity: .85; }
+  .meta { font-size: 13px; color: #ffd54a; margin-top: 4px; font-weight: 700; }
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div id="err" style="display:none;position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:99;background:#b3261e;color:#fff;padding:10px;border-radius:10px;font:13px monospace;white-space:pre-wrap"></div>
+<main>
+  <h1>🎮 Mini Arcade</h1>
+  <a class="card zombie" href="zombie/">
+    <div class="ico">🧟</div>
+    <div><b>Zombie Gate Rush</b><span>Tembak gerbang, kumpulkan pasukan, kalahkan bos.</span><div class="meta" id="zMeta"></div></div>
+  </a>
+  <a class="card sort" href="sort/">
+    <div class="ico">🧪</div>
+    <div><b>Tuang Warna</b><span>Tuang cairan sampai tiap botol berisi satu warna.</span><div class="meta" id="sMeta"></div></div>
+  </a>
+</main>
 <script>
-  // show any startup error on screen instead of a silent blank page
-  window.onerror = function (msg, src, line, col) {
-    var el = document.getElementById('err');
-    el.style.display = 'block';
-    el.textContent = 'Error: ' + msg + '\n' + (src || '').split('/').pop() + ':' + line + ':' + col;
-  };
-</script>
-
-<div id="hud" class="hidden">
-  <span class="pill" id="hudLevel">Level 1</span>
-  <span class="pill weapon" id="hudWeapon">Pistol</span>
-  <span class="pill" id="hudCoins">🪙 0</span>
-</div>
-
-<div id="menu" class="screen">
-  <h1>ZOMBIE<br>GATE RUSH<small>BRIDGE OF THE DEAD</small></h1>
-  <div class="stat" id="menuInfo">Level 1 · 🪙 0</div>
-  <button class="btn green" id="playBtn">▶ MAIN</button>
-  <div class="shop">
-    <button class="btn small" id="upSquad">+1 Pasukan awal</button>
-    <button class="btn small" id="upDmg">+10% Damage</button>
-    <button class="btn small" id="upGate">Gerbang biru +1</button>
-    <button class="btn small" id="upWeapon">Senjata awal</button>
-  </div>
-  <button class="btn small pill" id="muteBtn">🔊 Suara: ON</button>
-  <div class="hint">
-    Geser jari kiri/kanan. Tembak gerbang merah sampai positif, tembak gerbang emas supaya x-nya naik,
-    hancurkan gerbang √, pecahkan gelembung senjata, lalu kalahkan bos!<br><br>
-    iPhone: buka di Safari → tombol <b>Share</b> → <b>Add to Home Screen</b>.<br><br>Versi 9 · ² √ ? · tangga bonus · senjata Lv
-  </div>
-</div>
-
-<div id="end" class="screen hidden">
-  <h2 id="endTitle">LEVEL SELESAI!</h2>
-  <div id="endStars" class="stars"></div>
-  <div class="stat" id="endStats"></div>
-  <button class="btn green" id="nextBtn">Lanjut</button>
-  <button class="btn small hidden" id="replayBtn">↻ Ulangi level (kejar ⭐⭐⭐)</button>
-  <button class="btn small" id="menuBtn">Menu</button>
-</div>
-
-<script src="game.js?v=9"></script>
-<script>
+  try {
+    var z = JSON.parse(localStorage.getItem('zgr_save') || 'null');
+    if (z) document.getElementById('zMeta').textContent = 'Level ' + z.level + ' · 🪙 ' + Math.round(z.coins);
+    var s = JSON.parse(localStorage.getItem('tw_save') || 'null');
+    if (s) document.getElementById('sMeta').textContent = 'Level ' + s.level + ' · 🪙 ' + s.coins;
+  } catch (e) {}
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=9', { updateViaCache: 'none' }).catch(() => {}));
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=10', { updateViaCache: 'none' }).catch(function () {}); });
   }
 </script>
 </body>
