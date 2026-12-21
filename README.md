@@ -5,7 +5,7 @@ Kumpulan game web untuk iPhone (Add to Home Screen). Halaman utama berisi piliha
 - **Zombie Gate Rush** (`zombie/`), gate-runner shooter.
 - **Tuang Warna** (`sort/`): puzzle sortir warna. Ketuk botol lalu ketuk botol tujuan untuk menuang.
   Cairan hanya bisa dituang ke botol kosong atau ke warna yang sama di atasnya. Selesaikan saat tiap botol berisi satu warna.
-  Ada tombol batal (5x per level), ulang, dan +1 botol kosong per level. Level misteri menyembunyikan warna di bawah.
+  Ada tombol batal (tanpa batas), petunjuk 💡, ulang, dan +1 botol kosong per level. Level misteri menyembunyikan warna di bawah.
 
 ---
 

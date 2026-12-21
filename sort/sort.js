@@ -62,8 +62,10 @@ const solved = (bs) => bs.every((b) => !b.length || isDone(b));
 
 // depth-first solver with a node budget, used to make sure every generated level can be solved
 // returns 'yes', 'no', or 'unknown' (search budget ran out)
+let lastPath = []; // moves of the last successful solve, used by the hint button
 function solveState(start, budget) {
   const seen = new Set();
+  const path = [];
   let out = false;
   const key = (bs) => bs.map((b) => b.join(',')).sort().join('|');
   function dfs(bs) {
@@ -85,11 +87,13 @@ function solveState(start, budget) {
       const n = pourCount(bs, i, j);
       const nb = bs.map((b) => b.slice());
       for (let k2 = 0; k2 < n; k2++) nb[j].push(nb[i].pop());
+      path.push([i, j]);
       if (dfs(nb)) return true;
+      path.pop();
     }
     return false;
   }
-  if (dfs(start.map((b) => b.slice()))) return 'yes';
+  if (dfs(start.map((b) => b.slice()))) { lastPath = path; return 'yes'; }
   return out ? 'unknown' : 'no';
 }
 const solvable = (bs) => solveState(bs, 80000) === 'yes';
@@ -121,7 +125,7 @@ function newLevel(restart) {
   st = {
     lv, bottles, initial: bottles.map((b) => b.slice()),
     hidden: bottles.map((b) => (mystery(lv) ? Math.max(0, b.length - 1) : 0)),
-    sel: -1, anims: [], history: [], undos: 5, adds: 1, won: false, lift: bottles.map(() => 0),
+    sel: -1, anims: [], history: [], hint: null, plan: null, adds: 1, won: false, lift: bottles.map(() => 0),
     shake: bottles.map(() => 0), sparkle: [], moves: 0,
   };
   $('win').classList.add('hidden');
@@ -182,7 +186,35 @@ function tap(i) {
   st.shake[i] = 0.3; st.sel = -1; sfx.nope();
 }
 
+// ---------- Hint ----------
+function hint() {
+  if (st.won || st.anims.length) return;
+  initAudio();
+  // keep following the same solution while the player follows the hints
+  if (st.plan && st.plan.length && canPour(st.bottles, st.plan[0][0], st.plan[0][1])) {
+    const [from, to] = st.plan[0];
+    st.hint = { from, to, t: 3 }; st.sel = -1; sfx.pick(); return;
+  }
+  const r = solveState(st.bottles, 120000);
+  if (r === 'yes' && lastPath.length) {
+    st.plan = lastPath.slice();
+    const [from, to] = lastPath[0];
+    st.hint = { from, to, t: 3 }; st.sel = -1;
+    sfx.pick();
+  } else if (r === 'no') checkStuck();
+  else {
+    // search too big: fall back to a safe move onto the same colour
+    for (let i = 0; i < st.bottles.length; i++) for (let j = 0; j < st.bottles.length; j++) {
+      if (canPour(st.bottles, i, j) && st.bottles[j].length) { st.hint = { from: i, to: j, t: 3 }; sfx.pick(); return; }
+    }
+    toast('Coba tuang ke botol kosong 🤔');
+  }
+}
+
 function pour(from, to) {
+  st.hint = null;
+  if (st.plan && st.plan.length && st.plan[0][0] === from && st.plan[0][1] === to) st.plan.shift();
+  else st.plan = null;
   st.history.push({ bottles: st.bottles.map((b) => b.slice()), hidden: st.hidden.slice() });
   const m = pourCount(st.bottles, from, to);
   const color = topOf(st.bottles[from]);
@@ -207,15 +239,16 @@ function finishAnim(a) {
 }
 
 function undo() {
-  if (!st.history.length || st.undos <= 0 || st.anims.length || st.won) return;
+  if (!st.history.length || st.anims.length || st.won) return;
   const h = st.history.pop();
-  st.bottles = h.bottles; st.hidden = h.hidden; st.undos--; st.sel = -1;
+  st.bottles = h.bottles; st.hidden = h.hidden; st.sel = -1; st.hint = null; st.plan = null;
   hideStuck(); setTimeout(checkStuck, 50);
   sfx.drop(); updateUi();
 }
 function addBottle() {
   if (st.adds <= 0 || st.won) return;
   st.adds--; st.bottles.push([]); st.hidden.push(0); st.lift.push(0); st.shake.push(0);
+  st.plan = null;
   st.history = []; // layout changed; older snapshots no longer fit
   layout(); sfx.pick(); updateUi();
   hideStuck(); setTimeout(checkStuck, 50);
@@ -230,7 +263,7 @@ function checkStuck() {
   $('stuckInfo').innerHTML = 'Dari posisi ini sudah <b>tidak ada jalan keluar</b>.' +
     (withBottle ? '<br>Tambah 1 botol kosong masih bisa menyelamatkan!' : '');
   $('stuckAdd').classList.toggle('hidden', !withBottle);
-  $('stuckUndo').classList.toggle('hidden', !(st.undos > 0 && st.history.length));
+  $('stuckUndo').classList.toggle('hidden', !st.history.length);
   $('stuck').classList.remove('hidden');
   sfx.nope();
 }
@@ -261,13 +294,13 @@ function toast(msg) {
 function updateUi() {
   $('lvl').innerHTML = 'Level ' + st.lv + (mystery(st.lv) ? '<small>MISTERI</small>' : '');
   $('coins').textContent = '🪙 ' + save.coins;
-  $('undoN').textContent = st.undos;
-  $('undoBtn').disabled = st.undos <= 0 || !st.history.length;
+  $('undoBtn').disabled = !st.history.length;
   $('addN').textContent = st.adds;
   $('addBtn').disabled = st.adds <= 0;
   $('soundBtn').textContent = save.muted ? '🔇' : '🔊';
 }
 $('undoBtn').onclick = undo;
+$('hintBtn').onclick = hint;
 $('restartBtn').onclick = () => { initAudio(); newLevel(true); };
 $('addBtn').onclick = addBottle;
 $('soundBtn').onclick = () => { save.muted = !save.muted; store(); updateUi(); };
@@ -412,6 +445,24 @@ function frame(now) {
       ctx.save(); ctx.translate(p.x + sx, p.y - st.lift[i] * p.h * 0.18);
       drawBottle(p.w, p.h, layers, { sel: st.sel === i, done: !at && isDone(b) });
       ctx.restore();
+    }
+    if (st.hint) { // pulsing rings + arrows: 1 = take from here, 2 = pour here
+      st.hint.t -= dt;
+      const k = 0.5 + 0.5 * Math.sin(now / 120);
+      [[st.hint.from, '#ffe14a', '1'], [st.hint.to, '#5dff8a', '2']].forEach(([i, col, n]) => {
+        const p = pos[i]; if (!p) return;
+        const y = p.y - st.lift[i] * p.h * 0.18;
+        ctx.save(); ctx.translate(p.x, y);
+        ctx.shadowColor = col; ctx.shadowBlur = 18 * k; ctx.lineWidth = 4; ctx.strokeStyle = col;
+        bottlePath(p.w * 1.08, p.h * 1.03); ctx.stroke();
+        ctx.shadowBlur = 0;
+        const ay = -p.h - 26 - k * 8;
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-11, ay); ctx.lineTo(11, ay); ctx.lineTo(0, ay + 14); ctx.fill();
+        ctx.font = '900 15px -apple-system, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        ctx.fillText(n, 0, ay - 2);
+        ctx.restore();
+      });
+      if (st.hint.t <= 0) st.hint = null;
     }
     for (const a of st.anims) {
       a.t += dt;
