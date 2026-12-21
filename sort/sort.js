@@ -61,13 +61,14 @@ function pourCount(bs, i, j) { return Math.min(topRun(bs[i]), CAP - bs[j].length
 const solved = (bs) => bs.every((b) => !b.length || isDone(b));
 
 // depth-first solver with a node budget, used to make sure every generated level can be solved
-function solvable(start) {
+// returns 'yes', 'no', or 'unknown' (search budget ran out)
+function solveState(start, budget) {
   const seen = new Set();
-  let budget = 80000;
+  let out = false;
   const key = (bs) => bs.map((b) => b.join(',')).sort().join('|');
   function dfs(bs) {
     if (solved(bs)) return true;
-    if (--budget < 0) return false;
+    if (--budget < 0) { out = true; return false; }
     const k = key(bs);
     if (seen.has(k)) return false;
     seen.add(k);
@@ -88,8 +89,10 @@ function solvable(start) {
     }
     return false;
   }
-  return dfs(start.map((b) => b.slice()));
+  if (dfs(start.map((b) => b.slice()))) return 'yes';
+  return out ? 'unknown' : 'no';
 }
+const solvable = (bs) => solveState(bs, 80000) === 'yes';
 
 function generate(level) {
   const colors = Math.min(3 + Math.floor((level - 1) / 2), COLORS.length);
@@ -122,6 +125,7 @@ function newLevel(restart) {
     shake: bottles.map(() => 0), sparkle: [], moves: 0,
   };
   $('win').classList.add('hidden');
+  $('stuck').classList.add('hidden');
   layout(); updateUi();
   if (mystery(lv)) toast('Level misteri: warna di bawah tersembunyi!');
 }
@@ -199,12 +203,14 @@ function finishAnim(a) {
     for (let k = 0; k < 24; k++) st.sparkle.push({ x: p.x, y: p.y - p.h, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 260, life: 0.8, c: COLORS[a.color] });
   }
   if (!st.anims.length && solved(st.bottles) && !st.won) win();
+  else if (!st.anims.length) checkStuck();
 }
 
 function undo() {
   if (!st.history.length || st.undos <= 0 || st.anims.length || st.won) return;
   const h = st.history.pop();
   st.bottles = h.bottles; st.hidden = h.hidden; st.undos--; st.sel = -1;
+  hideStuck(); setTimeout(checkStuck, 50);
   sfx.drop(); updateUi();
 }
 function addBottle() {
@@ -212,8 +218,23 @@ function addBottle() {
   st.adds--; st.bottles.push([]); st.hidden.push(0); st.lift.push(0); st.shake.push(0);
   st.history = []; // layout changed; older snapshots no longer fit
   layout(); sfx.pick(); updateUi();
+  hideStuck(); setTimeout(checkStuck, 50);
   toast('Botol kosong ditambah (batal direset)');
 }
+
+// ---------- Dead-end detection ----------
+function checkStuck() {
+  if (st.won || st.anims.length || solved(st.bottles)) return;
+  if (solveState(st.bottles, 60000) !== 'no') return; // only when it is certain
+  const withBottle = st.adds > 0 && solveState(st.bottles.concat([[]]), 60000) === 'yes';
+  $('stuckInfo').innerHTML = 'Dari posisi ini sudah <b>tidak ada jalan keluar</b>.' +
+    (withBottle ? '<br>Tambah 1 botol kosong masih bisa menyelamatkan!' : '');
+  $('stuckAdd').classList.toggle('hidden', !withBottle);
+  $('stuckUndo').classList.toggle('hidden', !(st.undos > 0 && st.history.length));
+  $('stuck').classList.remove('hidden');
+  sfx.nope();
+}
+function hideStuck() { $('stuck').classList.add('hidden'); }
 
 function win() {
   st.won = true;
@@ -251,6 +272,10 @@ $('restartBtn').onclick = () => { initAudio(); newLevel(true); };
 $('addBtn').onclick = addBottle;
 $('soundBtn').onclick = () => { save.muted = !save.muted; store(); updateUi(); };
 $('nextBtn').onclick = () => newLevel(false);
+$('stuckRestart').onclick = () => { hideStuck(); initAudio(); newLevel(true); };
+$('stuckUndo').onclick = () => { hideStuck(); undo(); };
+$('stuckAdd').onclick = () => { hideStuck(); addBottle(); };
+$('stuckClose').onclick = hideStuck;
 
 function hit(x, y) {
   for (let i = 0; i < pos.length; i++) {
