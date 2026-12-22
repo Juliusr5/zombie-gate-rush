@@ -47,7 +47,10 @@
   .mid { border: 0; border-radius: 14px; padding: 12px 16px; font-size: 16px; font-weight: 800; color: #fff; cursor: pointer;
          background: linear-gradient(180deg, #7a4dff, #4b26c9); box-shadow: 0 4px 0 #2e1680; }
   .link { border: 0; background: none; color: #cfc6ff; font-size: 15px; text-decoration: underline; cursor: pointer; }
-  #win, #stuck {
+  #confirm h2 { margin: 0; font-size: 32px; font-weight: 900; color: #ffd54a; text-shadow: 0 3px 0 rgba(0,0,0,.5); }
+  #confirm p { margin: 0; font-size: 17px; line-height: 1.4; max-width: 300px; }
+  .big.red { background: linear-gradient(180deg, #ff5a6a, #d62a3d); box-shadow: 0 5px 0 #8f1626; }
+  #win, #stuck, #confirm {
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
     background: rgba(10,6,30,.55); text-align: center;
   }
@@ -90,15 +93,21 @@
   </div>
   <button class="link" id="stuckClose">Lihat papan dulu</button>
 </div>
+<div id="confirm" class="hidden">
+  <h2>Ulang level?</h2>
+  <p>Semua langkah di level ini akan hilang dan botol kembali ke susunan awal.</p>
+  <button class="big red" id="confirmYes">↻ Ya, ulang</button>
+  <button class="mid" id="confirmNo">Batal</button>
+</div>
 <div id="win" class="hidden">
   <h2>RAPI SEMPURNA!</h2>
   <p id="winInfo"></p>
   <button class="big" id="nextBtn">Lanjut</button>
 </div>
-<script src="sort.js?v=6"></script>
+<script src="sort.js?v=7"></script>
 <script>
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js?v=16', { scope: '../', updateViaCache: 'none' }).catch(() => {}));
+    window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js?v=17', { scope: '../', updateViaCache: 'none' }).catch(() => {}));
   }
 </script>
 </body>

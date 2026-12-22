@@ -139,6 +139,7 @@ function newLevel(restart) {
   };
   $('win').classList.add('hidden');
   $('stuck').classList.add('hidden');
+  $('confirm').classList.add('hidden');
   layout(); updateUi();
 }
 
@@ -309,11 +310,21 @@ function updateUi() {
 }
 $('undoBtn').onclick = undo;
 $('hintBtn').onclick = hint;
-$('restartBtn').onclick = () => { initAudio(); newLevel(true); };
+// restart always asks first, so a stray tap does not wipe the board
+function askRestart(fromStuck) {
+  initAudio();
+  if (!fromStuck && !st.moves) { newLevel(true); return; } // nothing to lose yet
+  $('confirm').dataset.stuck = fromStuck ? '1' : '';
+  if (fromStuck) hideStuck();
+  $('confirm').classList.remove('hidden');
+}
+$('restartBtn').onclick = () => askRestart(false);
+$('confirmYes').onclick = () => { $('confirm').classList.add('hidden'); newLevel(true); };
+$('confirmNo').onclick = () => { $('confirm').classList.add('hidden'); if ($('confirm').dataset.stuck) $('stuck').classList.remove('hidden'); };
 $('addBtn').onclick = addBottle;
 $('soundBtn').onclick = () => { save.muted = !save.muted; store(); updateUi(); };
 $('nextBtn').onclick = () => newLevel(false);
-$('stuckRestart').onclick = () => { hideStuck(); initAudio(); newLevel(true); };
+$('stuckRestart').onclick = () => askRestart(true);
 $('stuckUndo').onclick = () => { hideStuck(); undo(); };
 $('stuckAdd').onclick = () => { hideStuck(); addBottle(); };
 $('stuckClose').onclick = hideStuck;

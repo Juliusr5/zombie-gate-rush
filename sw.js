@@ -1,7 +1,7 @@
 // Offline cache for Mini Arcade. Bump VERSION whenever game files change.
-const VERSION = 'arcade-v16';
+const VERSION = 'arcade-v17';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  'zombie/', 'zombie/index.html', 'zombie/game.js?v=10', 'sort/', 'sort/index.html', 'sort/sort.js?v=6'];
+  'zombie/', 'zombie/index.html', 'zombie/game.js?v=10', 'sort/', 'sort/index.html', 'sort/sort.js?v=7'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).catch(() => {}).then(() => self.skipWaiting()));
 });
