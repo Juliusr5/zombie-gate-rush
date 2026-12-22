@@ -6,9 +6,19 @@ const ctx = cv.getContext('2d');
 const $ = (id) => document.getElementById(id);
 
 const CAP = 4;
-// 12 clearly different colours, ordered so the first levels use the most distinct ones:
-// red, blue, yellow, green, orange, purple, cyan, pink, white, brown, grey, black
-const COLORS = ['#e8262a', '#2f4fe0', '#ffe81a', '#2db84a', '#ff8f1a', '#8e2fd6', '#3fd8f2', '#ff5fd8', '#f4f4f4', '#8a5523', '#8c8c96', '#1c1c1c'];
+// 11 clearly different colours (no black: too hard to see), ordered so the first levels use the most distinct:
+// red, blue, yellow, green, orange, purple, cyan, pink, white, brown, grey.
+// Colour ids 11..21 are the same colours with diagonal stripes, so big levels stay readable.
+const COLORS = ['#e8262a', '#2f4fe0', '#ffe81a', '#2db84a', '#ff8f1a', '#8e2fd6', '#3fd8f2', '#ff5fd8', '#f4f4f4', '#8a5523', '#8c8c96'];
+const MAX_COLORS = COLORS.length * 2;
+const hex = (c) => COLORS[c % COLORS.length];
+const striped = (c) => c >= COLORS.length;
+// how many colours a level has: grows to 11 by level 17, 12-15 from level 40, 16-22 from level 60
+function colorCount(lv) {
+  if (lv >= 60) return Math.min(16 + Math.floor((lv - 60) / 4), MAX_COLORS);
+  if (lv >= 40) return Math.min(12 + Math.floor((lv - 40) / 5), 15);
+  return Math.min(3 + Math.floor((lv - 1) / 2), COLORS.length);
+}
 
 // ---------- Save ----------
 const DEF = { level: 1, coins: 0, muted: false };
@@ -99,7 +109,7 @@ function solveState(start, budget) {
 const solvable = (bs) => solveState(bs, 80000) === 'yes';
 
 function generate(level) {
-  const colors = Math.min(3 + Math.floor((level - 1) / 2), COLORS.length);
+  const colors = colorCount(level);
   for (let attempt = 0; attempt < 40; attempt++) {
     const pool = [];
     for (let c = 0; c < colors; c++) for (let k = 0; k < CAP; k++) pool.push(c);
@@ -148,7 +158,7 @@ function layout() {
   const n = st.bottles.length;
   const topY = $('top').getBoundingClientRect().bottom + 20;
   const botY = $('bottom').getBoundingClientRect().top - 16;
-  const maxPerRow = W < 520 ? 5 : 8;
+  const maxPerRow = W < 520 ? (n <= 10 ? 5 : n <= 18 ? 6 : 7) : (n <= 16 ? 8 : 10);
   const rows = Math.ceil(n / maxPerRow);
   const perRow = Math.ceil(n / rows);
   const slotW = Math.min((W - 24) / perRow, 110);
@@ -230,7 +240,7 @@ function finishAnim(a) {
   if (isDone(st.bottles[a.to])) {
     sfx.done();
     const p = pos[a.to];
-    for (let k = 0; k < 24; k++) st.sparkle.push({ x: p.x, y: p.y - p.h, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 260, life: 0.8, c: COLORS[a.color] });
+    for (let k = 0; k < 24; k++) st.sparkle.push({ x: p.x, y: p.y - p.h, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 260, life: 0.8, c: hex(a.color) });
   }
   if (!st.anims.length && solved(st.bottles) && !st.won) win();
   else if (!st.anims.length) checkStuck();
@@ -362,17 +372,25 @@ function drawBottle(w, h, layers, opts) {
       ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = `900 ${Math.round(lh * 0.55)}px -apple-system, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 0, y - hh / 2);
     } else {
-      const col = COLORS[L.c];
+      const col = hex(L.c);
       const gr = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
       gr.addColorStop(0, shade(col, 0.75)); gr.addColorStop(0.35, shade(col, 1.12)); gr.addColorStop(1, shade(col, 0.7));
       ctx.fillStyle = gr; ctx.fillRect(-w, y - hh, w * 2, hh + 0.5);
+      if (striped(L.c)) { // diagonal stripes mark the second set of colours
+        ctx.save(); ctx.beginPath(); ctx.rect(-w, y - hh, w * 2, hh + 0.5); ctx.clip();
+        ctx.strokeStyle = L.c % COLORS.length === 8 ? 'rgba(60,60,80,.55)' : 'rgba(255,255,255,.6)';
+        ctx.lineWidth = Math.max(2, w * 0.11);
+        ctx.beginPath();
+        for (let sx = -w * 1.5; sx < w * 1.5; sx += w * 0.34) { ctx.moveTo(sx, y + 2); ctx.lineTo(sx + lh, y - lh - 2); }
+        ctx.stroke(); ctx.restore();
+      }
     }
     y -= hh;
   }
   if (layers.length && y < -pad) { // liquid surface
     const last = [...layers].reverse().find((L) => L.amt > 0.001);
     if (last && !last.hidden) {
-      ctx.fillStyle = shade(COLORS[last.c], 1.3);
+      ctx.fillStyle = shade(hex(last.c), 1.3);
       ctx.beginPath(); ctx.ellipse(0, y, w * 0.48, Math.max(1.5, w * 0.07), 0, 0, Math.PI * 2); ctx.fill();
     }
   }
@@ -477,7 +495,7 @@ function frame(now) {
       else { const k = ease((u - 0.75) / 0.25); x = bx + (ps.x - bx) * k; y = by + (ps.y - by) * k; r = ang * (1 - k); }
       const pp = clamp01((u - 0.3) / 0.45);
       if (u >= 0.3 && u < 0.75) { // liquid stream
-        ctx.strokeStyle = COLORS[a.color]; ctx.lineCap = 'round';
+        ctx.strokeStyle = hex(a.color); ctx.lineCap = 'round';
         ctx.lineWidth = Math.max(3, pt.w * 0.16 * (1 - Math.abs(pp - 0.5) * 0.8));
         const fillTop = pt.y - pt.h * 0.06 - (pt.h * 0.78 / CAP) * (a.dstBefore.length + a.m * pp);
         ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, fillTop); ctx.stroke();
